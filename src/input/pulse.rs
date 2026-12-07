@@ -15,16 +15,16 @@ pub struct PulseSource {
 }
 
 impl super::Source for PulseSource {
-	fn recv(&mut self) -> Option<super::SampleTape> {
+	fn recv(&mut self) -> Vec<super::SampleTape> {
 		match self.simple.read(&mut self.buffer) {
-			Ok(()) => Some(stream_to_matrix(
+			Ok(()) => vec![stream_to_matrix(
 				self.buffer.chunks(2).map(Signed16PCM::parse),
 				self.channels,
 				32768.0,
-			)),
+			)],
 			Err(e) => {
 				eprintln!("[!] could not receive from pulseaudio: {}", e);
-				None
+				vec![]
 			}
 		}
 	}

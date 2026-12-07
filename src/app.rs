@@ -89,7 +89,7 @@ impl App {
 			spectroscope,
 			mode: ui.mode,
 			channels: source.channels as u8,
-			frame_time: ui.framerate.map(|x| std::time::Duration::from_nanos(1000000000 / x)),
+			frame_time: ui.framerate.map(|x| std::time::Duration::from_nanos_u128((1000000000 / x as u128) - 1)),
 		}
 	}
 
@@ -107,6 +107,7 @@ impl App {
 		let mut tape = crate::input::tape::Multi::new(self.graph.chunks as usize, self.channels as usize);
 
 		loop {
+			let new_frame_start = std::time::Instant::now();
 			while event::poll(Duration::from_millis(0))? {
 				// process all enqueued events
 				let event = event::read()?;
@@ -117,28 +118,37 @@ impl App {
 				self.current_display_mut().handle(event);
 			}
 
-			let chunk = source.recv().ok_or(io::Error::new(
-				io::ErrorKind::BrokenPipe,
-				"data source returned null",
-			))?;
+			let chunks = source.recv();
 
-			tape.write(chunk);
+			if chunks.is_empty() {
+				return Err(io::Error::new(
+					io::ErrorKind::BrokenPipe,
+					"data source returned null",
+				));
+			}
 
-			if let Some(frame_time) = self.frame_time && std::time::Instant::now() - last_frame < frame_time {
+			for chunk in chunks {
+				tape.write(chunk);
+			}
+
+
+
+			if let Some(frame_time) = self.frame_time && new_frame_start - last_frame < frame_time {
 				continue
 			}
-			last_frame = std::time::Instant::now();
 
-			if !self.graph.pause {
-				channels = tape.read();
-			}
+			last_frame = new_frame_start;
 
 			fps += 1;
 
 			if last_poll.elapsed().as_secs() >= 1 {
 				framerate = fps;
 				fps = 0;
-				last_poll = Instant::now();
+				last_poll = new_frame_start;
+			}
+
+			if !self.graph.pause {
+				channels = tape.read();
 			}
 
 			{

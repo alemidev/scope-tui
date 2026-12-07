@@ -44,17 +44,17 @@ pub struct FileSource {
 }
 
 impl super::Source for FileSource {
-	fn recv(&mut self) -> Option<SampleTape> {
+	fn recv(&mut self) -> Vec<SampleTape> {
 		if self.limit_rate {
 			std::thread::sleep(std::time::Duration::from_millis(self.ms_sleep));
 		}
 		match read_with_padding(&mut self.file, &mut self.buffer) {
-			Ok(()) => Some(stream_to_matrix(
+			Ok(()) => vec![stream_to_matrix(
 				self.buffer.chunks(2).map(Signed16PCM::parse),
 				self.channels,
 				32768.0,
-			)),
-			Err(_e) => None, // TODO log it
+			)],
+			Err(_e) => vec![], // TODO log it
 		}
 	}
 }

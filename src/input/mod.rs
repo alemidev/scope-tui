@@ -40,7 +40,7 @@ pub trait Host {
 /// an audio source generic interface
 pub trait Source {
 	/// receives next chunk of audio data
-	fn recv(&mut self) -> Option<SampleTape>; // TODO convert in Result and make generic error
+	fn recv(&mut self) -> Vec<SampleTape>; // TODO convert in Result and make generic error
 }
 
 /// utility wrapper error to make working with different sources less painful

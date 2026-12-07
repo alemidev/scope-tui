@@ -11,14 +11,17 @@ pub struct CpalSource {
 }
 
 impl super::Source for CpalSource {
-	fn recv(&mut self) -> Option<super::SampleTape> {
-		match self.rx.recv_timeout(self.timeout) {
-			Ok(x) => Some(x),
-			Err(e) => {
-				println!("error receiving from source? {e}");
-				None
-			}
+	fn recv(&mut self) -> Vec<super::SampleTape> {
+		let mut out = Vec::new();
+		while let Ok(b) = self.rx.try_recv() {
+			out.push(b);
 		}
+
+		if let Ok(b) = self.rx.recv_timeout(self.timeout) {
+			out.push(b);
+		}
+
+		out
 	}
 }
 
